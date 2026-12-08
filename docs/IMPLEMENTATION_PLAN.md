@@ -24,16 +24,17 @@
 
 ### Product requirements from the project specification
 
-- [ ] Preserve the eight core entities and the report's relationships; do not introduce Grade, Section, or Subject entities.
-- [ ] Enforce valid grade/section values, section capacity, required guardian, unique nullable application link, voucher ownership exclusivity, valid marks, assignment uniqueness, and Grade 1–2 exam restrictions.
-- [ ] Implement admission grade recommendations, conversion, fee-voucher generation, payments, and attendance/payroll procedures in PostgreSQL.
-- [ ] Implement database views for payroll attendance/deductions, voucher balances/status, admissions, enrolment/class lists, and teacher–student assignments.
-- [ ] Add only justified supporting tables for authentication, configuration, and grade-wise fee rates.
+- [x] Preserve the eight core entities and the report's relationships; do not introduce Grade, Section, or Subject entities.
+- [x] Enforce valid grade/section values, section capacity, required guardian, unique nullable application link, voucher ownership exclusivity, valid marks, assignment uniqueness, and Grade 1–2 exam restrictions.
+- [x] Implement admission grade recommendations, conversion, fee-voucher generation, payments, and attendance/payroll procedures in PostgreSQL.
+- [x] Implement database views for payroll attendance/deductions, voucher balances/status, admissions, enrolment/class lists, and teacher–student assignments.
+- [x] Add only justified supporting tables for authentication, configuration, and grade-wise fee rates.
 - [ ] Implement session-based authentication, password hashing, role authorization, validation, parameterized SQL, and secure parent/teacher data boundaries.
 - [ ] Build working role-based application flows for Admissions, Administration/Reception, Teachers, HR, Accounts, Management, and Parents.
 - [ ] Implement database-driven dashboards/reports, charts, filters, pagination, notifications, and CSV exports.
-- [ ] Seed fictional data for every core entity and demo accounts for every role. No real interviewee or school data will be used as seed data.
-- [ ] Complete `DATABASE_DOCUMENTATION.md`, `SCREEN_FUNCTIONALITY.md`, `APPLICATION_FLOW.md`, and `UI_DESIGN.md` against the actual implementation.
+- [x] Seed fictional data for every core entity and demo accounts for every role. No real interviewee or school data will be used as seed data.
+- [x] Complete `DATABASE_DOCUMENTATION.md` against the database implementation.
+- [ ] Complete `SCREEN_FUNCTIONALITY.md`, `APPLICATION_FLOW.md`, and `UI_DESIGN.md` against the application.
 - [ ] Test logins, authorization, admissions, capacity, assignments, assessment rules, attendance, payments, balances, parent boundaries, and reports.
 - [ ] Update the README and `PROJECT_PROGRESS.md` as stages are completed.
 
@@ -71,10 +72,16 @@
 7. Seed clearly fictional data covering every core entity, edge cases, and all demo roles. Never put real passwords in source; seed demo passwords must be documented as development-only and stored as hashes.
 8. Test constraints and transactional behavior, including concurrent attempts to exceed section capacity, before integrating the API.
 
-## Open policy questions before schema implementation
+## Confirmed policy decisions
 
-1. **Partial payments:** The report has one `Fee_Voucher` row with a `paid_amount`, while the application requirements ask for partial payments and payment recording. Proposed interpretation: keep one voucher row and store the cumulative amount paid there; each new payment increments that amount. This supports partial then later settlement but does not retain per-installment history. Confirm this interpretation or specify a different requirement.
-2. **Payroll formula:** The report says three late arrivals create one additional absence and one day's pay cut, but does not give a daily salary divisor or say how manually recorded `Absent` days affect deductions. Proposed default: one deduction day for each recorded absent day plus `floor(monthly_lates / 3)`, valued at `base_salary / 30`; approved leave is not deducted. Confirm or provide the school's formula.
-3. **Official teacher start time:** It is unspecified. Proposed default is a configurable school setting initialized to `08:00`, with lateness only when arrival is more than five minutes after that time. Provide the required start time or approve the default.
-4. **Grade 1 admission failure:** The fallback rule cannot offer a grade below Grade 1. Proposed behavior: leave the offered grade unset and require an authorized admissions decision (reject or override) before conversion. Confirm or specify the outcome.
+1. **Partial payments:** Keep one `Fee_Voucher` row and increment its cumulative `paid_amount`. The latest payment date and recording user are kept; individual installment history is intentionally not stored.
+2. **Payroll formula:** Deduct one day for each recorded absence plus `floor(monthly_lates / 3)` additional days, at `base_salary / 30` per day. Approved leave is not deducted.
+3. **Official teacher start time:** Initialize the configurable time to `08:00`; an arrival is late only when it is more than five minutes after that time.
+4. **Grade 1 admission failure:** Leave `offered_grade` unset; an authorized admissions officer or administrator must review and decide before the application can be offered.
+
+Application conversion additionally requires a cleared interview and a fully paid admission voucher, following the admission flow in the report.
+
+## Database validation
+
+The schema and seed scripts were run on an isolated local PostgreSQL 18 cluster. `database/tests.sql` passed recommendations, Grade 1 review, marks/assignment checks, five-minute lateness boundary, payroll deductions, fee status/payment updates, conversion, demo password hashes, all class totals, and section capacity. The script runs inside a transaction and rolls test mutations back.
 
