@@ -48,11 +48,19 @@ CREATE TABLE admission_application (
     CHECK ((interview_result IS NULL) OR (interview_date IS NOT NULL)),
     CHECK (
         status <> 'offered'
-        OR (offered_grade IS NOT NULL AND interview_result = 'cleared')
+        OR (
+            test_marks IS NOT NULL
+            AND offered_grade IS NOT NULL
+            AND interview_result = 'cleared'
+        )
     ),
     CHECK (
         status <> 'enrolled'
-        OR (offered_grade IS NOT NULL AND interview_result = 'cleared')
+        OR (
+            test_marks IS NOT NULL
+            AND offered_grade IS NOT NULL
+            AND interview_result = 'cleared'
+        )
     )
 );
 
@@ -729,13 +737,14 @@ BEGIN
     FROM grade_fee_rate
     WHERE grade_no = student_grade
       AND fee_type = 'tuition'
-      AND effective_from <= CURRENT_DATE
-      AND (effective_to IS NULL OR effective_to >= CURRENT_DATE)
+      AND effective_from <= p_billing_month
+      AND (effective_to IS NULL OR effective_to >= p_billing_month)
     ORDER BY effective_from DESC
     LIMIT 1;
 
     IF configured_amount IS NULL THEN
-        RAISE EXCEPTION 'No current tuition fee is configured for Grade %', student_grade
+        RAISE EXCEPTION 'No tuition fee is configured for Grade % in billing month %',
+            student_grade, p_billing_month
             USING ERRCODE = '23514';
     END IF;
 
@@ -778,6 +787,11 @@ DECLARE
     current_user_id TEXT := NULLIF(current_setting('school.current_user_id', TRUE), '');
 BEGIN
     PERFORM assert_current_role(ARRAY['accounts_officer', 'administrator']);
+
+    IF p_paid_date > CURRENT_DATE THEN
+        RAISE EXCEPTION 'Payment date cannot be in the future'
+            USING ERRCODE = '23514';
+    END IF;
 
     IF current_user_id IS NULL OR current_user_id <> p_recorded_by::TEXT THEN
         RAISE EXCEPTION 'The recorded-by user must match the authenticated user'

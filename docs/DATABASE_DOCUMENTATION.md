@@ -15,6 +15,14 @@ psql -v ON_ERROR_STOP=1 -d bay_view_school -f database/tests.sql
 
 The executable DDL is maintained in [`database/schema.sql`](../database/schema.sql), fictional sample data in [`database/seed.sql`](../database/seed.sql), and database assertions in [`database/tests.sql`](../database/tests.sql).
 
+For an existing database, apply the migrations in order as a database administrator:
+
+1. [`database/migrations/001_reject_future_payment_dates.sql`](../database/migrations/001_reject_future_payment_dates.sql) rejects future-dated payments.
+2. [`database/migrations/002_require_admission_test_before_offer.sql`](../database/migrations/002_require_admission_test_before_offer.sql) requires test marks, an offered grade, and a cleared interview before an application can be offered or enrolled.
+3. [`database/migrations/003_select_tuition_rate_by_billing_month.sql`](../database/migrations/003_select_tuition_rate_by_billing_month.sql) selects the fee rate effective during the voucher's billing month.
+
+A fresh database created from the current `schema.sql` already includes both rules.
+
 ## Relational schema
 
 The eight core relations retain the Milestone 1 model. Identifiers use identity columns; unquoted PostgreSQL names are lowercase `snake_case`.
@@ -22,7 +30,7 @@ The eight core relations retain the Milestone 1 model. Identifiers use identity 
 | Relation | Attributes and key constraints |
 | --- | --- |
 | `guardian` | `guardian_id` PK; full name, relationship type, phone, address required; email, organization, education optional. |
-| `admission_application` | `application_id` PK; `guardian_id` FK; child name, birth date, inquiry source/date and applied grade; optional test date/marks, offered grade, interview date/result; checked workflow status. Test marks are 0–100; offered/applied grades are 1–5. |
+| `admission_application` | `application_id` PK; `guardian_id` FK; child name, birth date, inquiry source/date and applied grade; optional test date/marks, offered grade, interview date/result; checked workflow status. An offer/enrolment requires recorded test marks, a suggested/selected grade, and a cleared interview. Test marks are 0–100; offered/applied grades are 1–5. |
 | `student` | `student_id` PK; required `guardian_id` FK; nullable unique `application_id` FK; name, birth date, gender, address, enrolment date, status, grade and section; optional house colour. Grade is 1–5, section A/B/C. |
 | `teacher` | `teacher_id` PK; name, phone, designation, join date, nonnegative base salary and status; email optional. |
 | `teacher_attendance` | Composite PK (`teacher_id`, `attendance_date`); teacher FK; optional times; checked present/absent/on-leave status, machine/manual source and optional remarks. Present records require `time_in`. |
@@ -65,10 +73,10 @@ The application starts a transaction for a request and sets transaction-local `s
 
 | Procedure | Purpose and authorization |
 | --- | --- |
-| `convert_application_to_student` | Admissions officer/administrator only. Requires an offered grade, cleared interview, and fully paid admission voucher; atomically creates the student and changes application status to enrolled. The section-capacity trigger applies. |
+| `convert_application_to_student` | Admissions officer/administrator only. Requires recorded test marks, an offered grade, a cleared interview, and fully paid admission voucher; atomically creates the student and changes application status to enrolled. The section-capacity trigger applies. |
 | `generate_admission_voucher` | Accounts officer/administrator only. Uses the current configured admission fee for the offered grade and accepts a discount only with its reason. |
-| `generate_tuition_voucher` | Accounts officer/administrator only. Uses the active student's grade rate and a first-of-month billing period. |
-| `record_fee_payment` | Accounts officer/administrator only. Locks the voucher, validates the authenticated recording user, and adds a positive payment without exceeding the balance. |
+| `generate_tuition_voucher` | Accounts officer/administrator only. Uses the active student's grade rate effective in the selected billing month (including future billing months) and requires a first-of-month billing period. |
+| `record_fee_payment` | Accounts officer/administrator only. Locks the voucher, validates the authenticated recording user, rejects future-dated payments, and adds a positive payment without exceeding the balance. |
 | `calculate_monthly_teacher_deductions` | HR officer, administrator, or management. Returns the monthly payroll view as JSON. |
 
 The report models one payment record on the voucher. To support partial and later payments without changing that model, `paid_amount` is the cumulative amount; `paid_date` and `recorded_by` identify the latest update. Individual installment history is not retained.

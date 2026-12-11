@@ -181,6 +181,68 @@ INSERT INTO admission_application (
 SELECT set_config('school.current_role', 'accounts_officer', TRUE);
 SELECT set_config('school.current_user_id', '5', TRUE);
 
+DO $$
+DECLARE
+    test_billing_month DATE := (date_trunc('month', CURRENT_DATE) + INTERVAL '1 month')::DATE;
+    test_student_id BIGINT;
+    test_voucher_id BIGINT;
+    test_amount NUMERIC(12, 2);
+BEGIN
+    UPDATE grade_fee_rate
+    SET effective_to = test_billing_month - 1
+    WHERE grade_no = 1
+      AND fee_type = 'tuition'
+      AND effective_from < test_billing_month
+      AND effective_to IS NULL;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Expected an open-ended Grade 1 tuition rate for the test';
+    END IF;
+
+    INSERT INTO grade_fee_rate (grade_no, fee_type, amount, effective_from)
+    VALUES (1, 'tuition', 23000, test_billing_month);
+
+    SELECT student_id
+    INTO test_student_id
+    FROM student
+    WHERE grade_no = 1
+      AND status = 'active'
+    ORDER BY student_id
+    LIMIT 1;
+
+    CALL generate_tuition_voucher(
+        test_student_id,
+        test_billing_month,
+        test_billing_month + 10,
+        'soft',
+        0,
+        NULL,
+        test_voucher_id
+    );
+
+    SELECT amount
+    INTO test_amount
+    FROM fee_voucher
+    WHERE voucher_id = test_voucher_id;
+
+    IF test_amount <> 23000 THEN
+        RAISE EXCEPTION 'Expected the rate effective in % to be 23000, got %',
+            test_billing_month, test_amount;
+    END IF;
+END;
+$$;
+
+DO $$
+BEGIN
+    BEGIN
+        CALL record_fee_payment(2, 1, CURRENT_DATE + 1, 5);
+        RAISE EXCEPTION 'Expected a future-dated payment to be rejected';
+    EXCEPTION
+        WHEN check_violation THEN NULL;
+    END;
+END;
+$$;
+
 CALL record_fee_payment(2, 15000, CURRENT_DATE, 5);
 
 DO $$

@@ -15,10 +15,10 @@
 
 - [x] Business scenario, interview findings, and comparison of at least two existing applications are documented in the Milestone 1 report.
 - [x] Eight-entity ER model, relationships/cardinality, relational schema, and 3NF rationale are documented in the Milestone 1 report.
-- [ ] Implement a runnable OLTP application with CRUD backed by PostgreSQL.
-- [ ] Deliver DDL, constraints, stored procedures, and triggers; test them in the application.
-- [ ] Document PostgreSQL connectivity and provide UI wireframes or sketches.
-- [ ] Document page-by-page navigation, SQL used, query purpose, and CRUD actions.
+- [x] Implement a runnable OLTP application with CRUD backed by PostgreSQL.
+- [x] Deliver DDL, constraints, stored procedures, and triggers; test them in the application.
+- [x] Document PostgreSQL connectivity and provide UI wireframes or sketches.
+- [ ] Complete the final report's page-by-page navigation and exact SQL/query-purpose appendix. The application behavior and query sources are documented in `SCREEN_FUNCTIONALITY.md`; the actual SQL is in the server routes and database docs.
 - [ ] Provide reproducible SQL scripts, runnable application code, final report, and application demonstration materials.
 - [ ] Document actual team contributions without assuming how work was divided.
 
@@ -29,14 +29,15 @@
 - [x] Implement admission grade recommendations, conversion, fee-voucher generation, payments, and attendance/payroll procedures in PostgreSQL.
 - [x] Implement database views for payroll attendance/deductions, voucher balances/status, admissions, enrolment/class lists, and teacher–student assignments.
 - [x] Add only justified supporting tables for authentication, configuration, and grade-wise fee rates.
-- [ ] Implement session-based authentication, password hashing, role authorization, validation, parameterized SQL, and secure parent/teacher data boundaries.
-- [ ] Build working role-based application flows for Admissions, Administration/Reception, Teachers, HR, Accounts, Management, and Parents.
-- [ ] Implement database-driven dashboards/reports, charts, filters, pagination, notifications, and CSV exports.
+- [x] Implement session-based authentication, password hashing, role authorization, validation, parameterized SQL, and secure parent/teacher data boundaries.
+- [x] Build working role-based application flows for Admissions, Administration/Reception, Teachers, HR, Accounts, Management, and Parents.
+- [x] Implement database-driven dashboards/reports, charts, filters, pagination, notifications, and CSV exports.
 - [x] Seed fictional data for every core entity and demo accounts for every role. No real interviewee or school data will be used as seed data.
 - [x] Complete `DATABASE_DOCUMENTATION.md` against the database implementation.
-- [ ] Complete `SCREEN_FUNCTIONALITY.md`, `APPLICATION_FLOW.md`, and `UI_DESIGN.md` against the application.
-- [ ] Test logins, authorization, admissions, capacity, assignments, assessment rules, attendance, payments, balances, parent boundaries, and reports.
-- [ ] Update the README and `PROJECT_PROGRESS.md` as stages are completed.
+- [x] Complete `SCREEN_FUNCTIONALITY.md`, `APPLICATION_FLOW.md`, and `UI_DESIGN.md` against the application.
+- [x] Add and run automated database/API tests for authentication, permissions, admissions/payment/conversion, capacity, assignments/assessment rules, attendance/payroll, and parent scoping.
+- [ ] Complete the manual role-by-role UI acceptance checklist in `TEST_PLAN.md`.
+- [x] Update the README and `PROJECT_PROGRESS.md` as stages are completed.
 
 ## Roles and planned screens
 
@@ -51,7 +52,7 @@
 | Parent | Read-only child selector; linked child profile; results/assessment history; vouchers, balances, and payment status. |
 | All roles | Login, session-aware navigation, role-appropriate landing page, and logout. |
 
-## Proposed architecture
+## Implemented architecture
 
 - **Client:** React with Vite, Tailwind CSS, React Router, Axios, Recharts, and Lucide React.
 - **Server:** Node.js and Express REST API, PostgreSQL access through `pg`, parameterized SQL, request validation, and centralized error handling.
@@ -59,7 +60,9 @@
 - **Database:** PostgreSQL scripts in `database/`. Preserve the eight report entities and avoid separate grade, section, or subject tables. Use supporting user/session, grade-fee configuration, and school-policy configuration only where required by the specified workflows.
 - **Transactions:** Use database transactions for admission conversion, voucher creation, and payment updates. Enforce invariants in database constraints/triggers as well as API authorization.
 - **Project layout:** `client/`, `server/`, `database/`, and `docs/`, with project-level setup and progress documentation.
-- **Verification:** PostgreSQL integration tests for database rules; API authorization/workflow tests; client build and focused UI/integration tests. Test against a real local PostgreSQL instance rather than mock arrays.
+- **Verification:** PostgreSQL assertions in `database/tests.sql`, API authorization/workflow integration tests in `server/test/integration.test.js`, and a Vite production build. The local browser smoke test uses the fictional seeded accounts and PostgreSQL test database.
+
+See [`SCREEN_FUNCTIONALITY.md`](SCREEN_FUNCTIONALITY.md), [`APPLICATION_FLOW.md`](APPLICATION_FLOW.md), and [`UI_DESIGN.md`](UI_DESIGN.md) for implemented pages, workflows, and wireframes.
 
 ## Database implementation plan
 
